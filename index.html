@@ -533,7 +533,7 @@ function renderMain(){
       </div>
       <div class="incs">${[50,100,200,500,1000].map(v=>`<button class="btn sm" data-a="inc" data-v="${v}">+${brl(v).replace(',00','')}</button>`).join('')}
         <div style="flex:1"></div>
-        <button class="btn sm" data-a="desfazer" ${u?'':'disabled'}>↶ Desfazer último lance</button>
+        <button class="btn sm" data-a="desfazer" ${emL.lances.length>(emL.base||0)?'':'disabled'} title="Só desfaz lances desta rodada">↶ Desfazer último lance</button>
         <button class="btn green" data-a="martelo">🔨 Bater o martelo</button>
       </div>
       ${emL.lances.length>1?`<div class="hist">${emL.lances.slice().reverse().map(l=>`${l.hora} — ${esc(l.comprador)}: ${brl(l.valor)}`).join('<br>')}</div>`:''}
@@ -644,8 +644,8 @@ const acoes = {
     S.cadastro.push(k); p.cavalos.push(novoCav(k)); salvar();
   },
   remover(d){ const p=P(); p.cavalos=p.cavalos.filter(c=>c.id!==d.id); salvar(); },
-  leiloar(d){ const p=P(), c=cav(p,d.id); c.status='leiloando'; p.emLeilao=c.id; p.status='leilao'; salvar(); setTimeout(()=>document.getElementById('lValor')?.focus(),0); },
-  reabrir(d){ const p=P(), c=cav(p,d.id); if((c.reab||0)>=MAX_REAB){ alert(`${info(c).nome} já foi reaberto ${MAX_REAB} vezes.`); return; } c.reab=(c.reab||0)+1; c.status='leiloando'; p.emLeilao=c.id; salvar(); setTimeout(()=>document.getElementById('lValor')?.focus(),0); },
+  leiloar(d){ const p=P(), c=cav(p,d.id); c.status='leiloando'; c.base=c.lances.length; p.emLeilao=c.id; p.status='leilao'; salvar(); setTimeout(()=>document.getElementById('lValor')?.focus(),0); },
+  reabrir(d){ const p=P(), c=cav(p,d.id); if((c.reab||0)>=MAX_REAB){ alert(`${info(c).nome} já foi reaberto ${MAX_REAB} vezes.`); return; } c.reab=(c.reab||0)+1; c.status='leiloando'; c.base=c.lances.length; p.emLeilao=c.id; salvar(); setTimeout(()=>document.getElementById('lValor')?.focus(),0); },
   inc(d){
     const p=P(), c=cav(p,p.emLeilao), u=ultimo(c), base=u?u.valor:0;
     const i=document.getElementById('lValor'); const atual=parseValor(i.value);
@@ -661,7 +661,7 @@ const acoes = {
     c.lances.push({valor:v, comprador:nome, hora:hora()}); lembrarComprador(nome);
     salvar(); setTimeout(()=>document.getElementById('lValor')?.focus(),0);
   },
-  desfazer(){ const p=P(), c=cav(p,p.emLeilao); c.lances.pop(); salvar(); },
+  desfazer(){ const p=P(), c=cav(p,p.emLeilao); if(!c || c.lances.length<=(c.base||0)) return; c.lances.pop(); salvar(); },
   martelo(){ const p=P(), c=cav(p,p.emLeilao); c.status = c.lances.length ? 'vendido' : 'sem_lance'; p.emLeilao=null; p.ultimoMartelo=c.id; salvar(); },
   retirar(d){
     const p=P(), c=cav(p,d.id), u=ultimo(c);
